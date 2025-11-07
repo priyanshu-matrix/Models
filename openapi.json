@@ -1,0 +1,298 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Invoice OCR & Classification API",
+    "description": "API for extracting and classifying invoice data using OCR and machine learning",
+    "version": "1.0.0",
+    "contact": {
+      "name": "API Support",
+      "email": "support@example.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8000",
+      "description": "Development server"
+    }
+  ],
+  "paths": {
+    "/api/v1/process-invoice": {
+      "post": {
+        "summary": "Process invoice asynchronously",
+        "description": "Upload an invoice file for async processing. Returns a task ID to track progress.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Invoice file (PDF, JPG, PNG, etc.)"
+                  },
+                  "auth_email": {
+                    "type": "string",
+                    "format": "email",
+                    "default": "guest@example.com"
+                  },
+                  "order_id": {
+                    "type": "string",
+                    "description": "Optional order ID"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Task created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/process-invoice-sync": {
+      "post": {
+        "summary": "Process invoice synchronously",
+        "description": "Upload and process an invoice immediately (blocks until complete)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "auth_email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "order_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Invoice processed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/task/{task_id}": {
+      "get": {
+        "summary": "Get task status",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Task status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskStatus"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete task and files",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Task deleted"
+          }
+        }
+      }
+    },
+    "/api/v1/invoice/{task_id}": {
+      "get": {
+        "summary": "Get invoice result",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Invoice data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "TaskStatus": {
+        "type": "object",
+        "properties": {
+          "task_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["queued", "processing", "completed", "pending_verification", "failed"]
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "InvoiceResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/InvoiceData"
+          }
+        }
+      },
+      "InvoiceData": {
+        "type": "object",
+        "properties": {
+          "invoice_id": {
+            "type": "string"
+          },
+          "order_id": {
+            "type": "string"
+          },
+          "customer_name": {
+            "type": "string"
+          },
+          "extracted_vendor_name": {
+            "type": "string"
+          },
+          "canonical_vendor_id": {
+            "type": "string"
+          },
+          "ship_to_address": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "ship_mode": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "line_items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineItem"
+            }
+          },
+          "extracted_currency": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "sub_total": {
+            "type": "number"
+          },
+          "discount": {
+            "type": "number"
+          },
+          "shipping_fee": {
+            "type": "number"
+          },
+          "total_amount_payable": {
+            "type": "number"
+          },
+          "human_verification_required": {
+            "type": "boolean"
+          },
+          "human_verification_reason": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "pdf_path": {
+            "type": "string"
+          },
+          "task_id": {
+            "type": "string"
+          },
+          "file_link": {
+            "type": "string"
+          },
+          "auth_email": {
+            "type": "string"
+          }
+        }
+      },
+      "LineItem": {
+        "type": "object",
+        "properties": {
+          "product_name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unit_cost": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  }
+}

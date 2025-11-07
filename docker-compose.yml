@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  invoice-api:
+    build: .
+    container_name: invoice-ocr-api
+    ports:
+      - "8000:8000"
+    environment:
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+      - LOG_LEVEL=INFO
+    volumes:
+      - ./uploads:/app/uploads
+      - ./processed:/app/processed
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+# Optional: Add Redis for task queue (production)
+#  redis:
+#    image: redis:7-alpine
+#    container_name: invoice-redis
+#    ports:
+#      - "6379:6379"
+#    volumes:
+#      - redis-data:/data
+#    restart: unless-stopped
+
+#volumes:
+#  redis-data:
