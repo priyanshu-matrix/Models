@@ -30,7 +30,7 @@ else
     echo -e "${YELLOW}⚠ poppler-utils not found${NC}"
     echo ""
     echo "Installing poppler-utils..."
-    
+
     if [[ "$OSTYPE" == "darwin"* ]]; then
         # macOS
         if command -v brew &> /dev/null; then

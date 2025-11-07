@@ -96,22 +96,22 @@ def process_invoice_task(task_id: str, file_path: str, auth_email: str, order_id
     """Background task for processing invoice"""
     try:
         logger.info(f"Processing task {task_id}")
-        
+
         # Update status
         task_storage[task_id]['status'] = 'processing'
-        
+
         # Get models
         ocr = get_ocr_engine()
         clf = get_classifier()
-        
+
         # Step 1: OCR
         logger.info(f"Running OCR on {file_path}")
         ocr_result = ocr.extract_text(file_path)
         full_text = ocr_result.get('full_text', '')
-        
+
         # Step 2: Classification
         logger.info("Classifying invoice data")
-        
+
         # Prepare metadata
         metadata = {
             'pdf_path': file_path,
@@ -119,20 +119,20 @@ def process_invoice_task(task_id: str, file_path: str, auth_email: str, order_id
             'file_link': f"http://localhost:8000/files/{Path(file_path).name}",
             'auth_email': auth_email,
         }
-        
+
         invoice_data = clf.classify_invoice(full_text, metadata)
-        
+
         # Override order_id if provided
         if order_id:
             invoice_data['order_id'] = order_id
-        
+
         # Store result
         task_storage[task_id]['status'] = invoice_data['status']
         task_storage[task_id]['result'] = invoice_data
         task_storage[task_id]['message'] = 'Processing completed successfully'
-        
+
         logger.info(f"Task {task_id} completed successfully")
-        
+
     except Exception as e:
         logger.error(f"Error processing task {task_id}: {str(e)}")
         task_storage[task_id]['status'] = 'failed'
@@ -186,38 +186,38 @@ async def process_invoice(
 ):
     """
     Process an invoice file (PDF or image)
-    
+
     Args:
         file: Invoice file (PDF, JPG, PNG, etc.)
         auth_email: User email for authentication
         order_id: Optional order ID
-        
+
     Returns:
         Task status with task_id for tracking
     """
     # Validate file type
     allowed_extensions = {'.pdf', '.jpg', '.jpeg', '.png', '.tiff', '.bmp'}
     file_ext = Path(file.filename).suffix.lower()
-    
+
     if file_ext not in allowed_extensions:
         raise HTTPException(
             status_code=400,
             detail=f"Unsupported file type. Allowed: {', '.join(allowed_extensions)}"
         )
-    
+
     # Generate task ID
     task_id = str(uuid.uuid4())
-    
+
     # Save uploaded file
     file_id = str(uuid.uuid4())
     file_path = UPLOAD_DIR / f"{file_id}{file_ext}"
-    
+
     try:
         with open(file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to save file: {str(e)}")
-    
+
     # Initialize task
     task_storage[task_id] = {
         'task_id': task_id,
@@ -226,7 +226,7 @@ async def process_invoice(
         'created_at': datetime.utcnow().isoformat(),
         'file_path': str(file_path)
     }
-    
+
     # Add background task
     background_tasks.add_task(
         process_invoice_task,
@@ -235,9 +235,9 @@ async def process_invoice(
         auth_email,
         order_id
     )
-    
+
     logger.info(f"Created task {task_id} for file {file.filename}")
-    
+
     return TaskStatus(
         task_id=task_id,
         status="queued",
@@ -249,18 +249,18 @@ async def process_invoice(
 async def get_task_status(task_id: str):
     """
     Get the status of a processing task
-    
+
     Args:
         task_id: Task ID returned from process-invoice endpoint
-        
+
     Returns:
         Current status of the task
     """
     if task_id not in task_storage:
         raise HTTPException(status_code=404, detail="Task not found")
-    
+
     task = task_storage[task_id]
-    
+
     return TaskStatus(
         task_id=task_id,
         status=task['status'],
@@ -272,27 +272,27 @@ async def get_task_status(task_id: str):
 async def get_invoice_result(task_id: str):
     """
     Get the processed invoice data
-    
+
     Args:
         task_id: Task ID
-        
+
     Returns:
         Structured invoice data
     """
     if task_id not in task_storage:
         raise HTTPException(status_code=404, detail="Task not found")
-    
+
     task = task_storage[task_id]
-    
+
     if task['status'] == 'queued' or task['status'] == 'processing':
         raise HTTPException(status_code=202, detail="Task still processing")
-    
+
     if task['status'] == 'failed':
         raise HTTPException(status_code=500, detail=task['message'])
-    
+
     if 'result' not in task:
         raise HTTPException(status_code=404, detail="Result not found")
-    
+
     return InvoiceResponse(data=task['result'])
 
 
@@ -300,18 +300,18 @@ async def get_invoice_result(task_id: str):
 async def get_file(file_name: str):
     """
     Serve uploaded files
-    
+
     Args:
         file_name: Name of the file
-        
+
     Returns:
         File
     """
     file_path = UPLOAD_DIR / file_name
-    
+
     if not file_path.exists():
         raise HTTPException(status_code=404, detail="File not found")
-    
+
     return FileResponse(file_path)
 
 
@@ -319,26 +319,26 @@ async def get_file(file_name: str):
 async def delete_task(task_id: str):
     """
     Delete a task and associated files
-    
+
     Args:
         task_id: Task ID
-        
+
     Returns:
         Success message
     """
     if task_id not in task_storage:
         raise HTTPException(status_code=404, detail="Task not found")
-    
+
     task = task_storage[task_id]
-    
+
     # Delete file
     file_path = Path(task['file_path'])
     if file_path.exists():
         file_path.unlink()
-    
+
     # Delete task
     del task_storage[task_id]
-    
+
     return {"message": "Task deleted successfully"}
 
 
@@ -350,45 +350,45 @@ async def process_invoice_sync(
 ):
     """
     Synchronously process an invoice (blocks until complete)
-    
+
     Args:
         file: Invoice file
         auth_email: User email
         order_id: Optional order ID
-        
+
     Returns:
         Processed invoice data
     """
     # Validate file type
     allowed_extensions = {'.pdf', '.jpg', '.jpeg', '.png', '.tiff', '.bmp'}
     file_ext = Path(file.filename).suffix.lower()
-    
+
     if file_ext not in allowed_extensions:
         raise HTTPException(
             status_code=400,
             detail=f"Unsupported file type. Allowed: {', '.join(allowed_extensions)}"
         )
-    
+
     # Save file
     file_id = str(uuid.uuid4())
     task_id = str(uuid.uuid4())
     file_path = UPLOAD_DIR / f"{file_id}{file_ext}"
-    
+
     try:
         with open(file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to save file: {str(e)}")
-    
+
     try:
         # Get models
         ocr = get_ocr_engine()
         clf = get_classifier()
-        
+
         # OCR
         ocr_result = ocr.extract_text(str(file_path))
         full_text = ocr_result.get('full_text', '')
-        
+
         # Classification
         metadata = {
             'pdf_path': str(file_path),
@@ -396,14 +396,14 @@ async def process_invoice_sync(
             'file_link': f"http://localhost:8000/files/{file_path.name}",
             'auth_email': auth_email,
         }
-        
+
         invoice_data = clf.classify_invoice(full_text, metadata)
-        
+
         if order_id:
             invoice_data['order_id'] = order_id
-        
+
         return InvoiceResponse(data=invoice_data)
-        
+
     except Exception as e:
         # Clean up file on error
         if file_path.exists():

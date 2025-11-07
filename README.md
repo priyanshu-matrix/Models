@@ -335,13 +335,13 @@ LOG_LEVEL=INFO
 **Solution**: Install poppler-utils (see Installation section)
 
 ### Issue: Low OCR accuracy
-**Solution**: 
+**Solution**:
 - Increase DPI: `dpi=300`
 - Enable preprocessing: `preprocess=True`
 - Check image quality
 
 ### Issue: Missing fields in output
-**Solution**: 
+**Solution**:
 - Check if invoice format matches expected patterns
 - Add custom regex patterns in `invoice_classifier.py`
 - Enable debug logging

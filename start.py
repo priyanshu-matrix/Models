@@ -33,7 +33,7 @@ def check_poppler():
             return True
     except FileNotFoundError:
         pass
-    
+
     print("✗ poppler-utils not found")
     print("\nPlease install poppler-utils:")
     print("  macOS:   brew install poppler")
@@ -54,19 +54,19 @@ def main():
     print("Invoice OCR & Classification API - Quick Start")
     print("=" * 60)
     print()
-    
+
     # Check environment
     print("Checking environment...")
-    
+
     if not check_poppler():
         sys.exit(1)
-    
+
     if not check_dependencies():
         print("\nInstalling dependencies...")
         subprocess.run([sys.executable, '-m', 'pip', 'install', '-r', 'requirements.txt'])
-    
+
     create_directories()
-    
+
     print()
     print("=" * 60)
     print("Starting API server...")
@@ -77,7 +77,7 @@ def main():
     print()
     print("Press Ctrl+C to stop the server")
     print()
-    
+
     # Start server
     try:
         import uvicorn
